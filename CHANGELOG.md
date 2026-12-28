@@ -36,6 +36,12 @@ feat: add inheritable configuration of administration of I18n tables
 - Clarify the README introduction with the library purpose, target framework, and internationalization capabilities.
 - Explain early MySQLi initialization in the localised-content example without incorrectly labeling it legacy.
 - bump seablast-actions to 0.2.13
+- docs: allow README and TODO
+- Move language reads and changes to `/api/sb/language` and update the bundled selector.
+
+### Deprecated
+
+- Deprecate `/api/language` and keep it as an alias for existing clients.
 
 ### Removed
 

@@ -156,7 +156,8 @@ Host applications own directory-listing protection and web access to private/ven
 
 ### Language API
 
-`/api/language` maps to [ApiLanguageModel](src/Models/ApiLanguageModel.php):
+Use `/api/sb/language` for language reads and changes. The deprecated `/api/language`
+alias still maps directly to the same [ApiLanguageModel](src/Models/ApiLanguageModel.php).
 
 | Selector call                   | Request                                   | Successful JSON response                                |
 | ------------------------------- | ----------------------------------------- | ------------------------------------------------------- |

@@ -116,11 +116,14 @@ async function main() {
   await lazy.select();
   assert.equal(lazy.tokenCalls(), 0);
   assert.equal(lazy.requests.length, 1);
+  assert.equal(lazy.requests[0].url, "/app/api/sb/language");
   assert.equal(lazy.requests[0].method, undefined);
   const changing = lazy.select("cs");
   assert.equal(typeof changing.done, "function");
   assert.equal(typeof changing.fail, "function");
   await changing;
+  assert.equal(lazy.requests[1].url, "/app/api/sb/language");
+  assert.equal(lazy.requests[1].method, "POST");
   assert.equal(lazy.tokenCalls(), 1);
   assert.deepEqual(JSON.parse(lazy.requests[1].data), {
     language: "cs",
