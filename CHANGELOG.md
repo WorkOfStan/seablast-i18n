@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.1] - TBD
+## [0.2.1] - 2026-12-28
 
 feat: add inheritable configuration of administration of I18n tables
 
@@ -31,6 +31,15 @@ feat: add inheritable configuration of administration of I18n tables
 
 - Sort PHP properties and methods alphabetically using case-insensitive ordering.
 - Obtain CSRF tokens on language-selection interaction when Seablast serves a session-free page, preserve the jQuery Promise API, and mark language lookup as potentially stateless.
+- Consolidate setup and API contracts, correct lazy language initialization and selector responses, and organize maintainer guidance with a repository tree and validation table.
+- Replace the maintainer file tree with linked fully qualified class names and responsibilities.
+- Clarify the README introduction with the library purpose, target framework, and internationalization capabilities.
+- Explain early MySQLi initialization in the localised-content example without incorrectly labeling it legacy.
+- bump seablast-actions to 0.2.13
+
+### Removed
+
+- Remove `blast.sh` and switch the documented PHPStan commands to `php blast.php`.
 
 ### Fixed
 
@@ -41,6 +50,7 @@ feat: add inheritable configuration of administration of I18n tables
 - Temporarily allow `GHSA-vjqc-q4mp-2rvf` / `CVE-2026-79752` for `cakephp/database` to retain PHP 7.3 compatibility.
   - The vulnerability affects several `FunctionsBuilder` methods when user-controlled values are passed to SQL function parameters.
   - This exception should be removed once CakePHP provides a patched release compatible with PHP 7.3, or when PHP is upgraded to a version supported by the currently patched CakePHP releases.
+- Allow Phinx dependency resolution on PHP 7.4 for `PKSA-wnqp-rjrq-sm8c` until a patched CakePHP 4 release is available.
 
 ## [0.2.0] - 2026-09-13
 
@@ -136,7 +146,8 @@ feat: library to handle language switching and localisation of selected strings
 - package limited to the tested PHP versions, i.e. "php": ">=7.2 <8.5"
 - API `'/api/language'` using `'model' => '\Seablast\I18n\Models\ApiLanguageModel'` returns the selected language or it receives language to be set in the cookie 'sbLanguage'.
 
-[Unreleased]: https://github.com/WorkOfStan/seablast-i18n/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/WorkOfStan/seablast-i18n/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/WorkOfStan/seablast-i18n/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/WorkOfStan/seablast-i18n/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/WorkOfStan/seablast-i18n/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/WorkOfStan/seablast-i18n/compare/v0.1.2...v0.1.3

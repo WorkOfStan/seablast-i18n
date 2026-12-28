@@ -4,19 +4,43 @@
 [![Latest Stable Version](https://img.shields.io/packagist/v/seablast/i18n.svg)](https://packagist.org/packages/seablast/i18n)
 [![Polish the code](https://github.com/WorkOfStan/seablast-i18n/actions/workflows/polish-the-code.yml/badge.svg)](https://github.com/WorkOfStan/seablast-i18n/actions/workflows/polish-the-code.yml)
 
-A lightweight internationalization (i18n) module for apps using the [Seablast for PHP](https://github.com/WorkOfStan/seablast) framework. It provides a Latte translation filter, a language-selection API, optional Universal Language Selector templates, and Phinx migrations for translation data. Installable via Composer, it integrates seamlessly and activates only when needed, allowing you to effortlessly provide multilingual support and manage user language preferences.
+Seablast I18n adds internationalization (i18n) to
+[Seablast for PHP](https://github.com/WorkOfStan/seablast) applications, with Latte
+translation, language selection, and localised database content. It includes a
+language-selection API, optional Universal Language Selector (ULS) templates, and
+Phinx migrations for translation and content tables.
+
+Maintainer rules and tests: [AGENTS.md](AGENTS.md).
+
+## Installation
+
+```sh
+composer require seablast/i18n
+```
+
+1. Use Seablast 0.2.11+ for automatic loading of [conf/app.conf.php](conf/app.conf.php):
+   `APP_DIR . '/vendor/seablast/i18n/conf/app.conf.php', // Seablast/i18n extension configuration`.
+   Custom bootstraps must load this configuration themselves.
+2. Override `I18nConstant::LANGUAGE_LIST` in app configuration, e.g.
+   `->setArrayString(I18nConstant::LANGUAGE_LIST, ['en', 'cs'])`. Only listed languages
+   are accepted; the first is the default. The list must not be empty.
+3. Configure [database migrations](#database-structure) for dictionary/content tables,
+   and optionally add the [selector templates](#ui).
+
+Language columns are `string(5)`; add a follow-up migration before using longer BCP 47
+tags such as `ku-latn`. The framework is a development dependency (`^0.2.19` in
+[composer.json](composer.json)); the consuming app chooses its runtime version.
 
 ## Usage
 
 ### UI
 
-The Latte filter `translate` uses the dictionary loaded by `Seablast\I18n\SeablastTranslate`. Seablast registers it in `Seablast\SeablastView::renderLatte()` from the `SeablastConstant::TRANSLATE_CLASS` setting defined in [app.conf.php](conf/app.conf.php).
+`Seablast\Seablast\SeablastView::renderLatte()` registers `translate` from
+`SeablastConstant::TRANSLATE_CLASS`. The translator constructor only stores configuration;
+`getLanguage()` resolves `SB:LANGUAGE` lazily. Thus [uls.menu.latte](views/uls.menu.latte)
+calls `{=''|translate}` before reading the language.
 
-Use as: `const back = {="Zpět"|translate};`
-
-Note: In Latte, `SB:LANGUAGE` is defined lazily by the translator. For that reason, `{=''|translate}` in [views/uls.menu.latte](views/uls.menu.latte) runs before `SB:LANGUAGE` is read.
-
-```javascript
+```latte
 const back = {="Zpět"|translate};
 const lang = {$configuration->getString('SB:LANGUAGE')};
 ```
@@ -40,31 +64,27 @@ To display the language selector, include the three `uls.*.latte` files as follo
                 </ul>
             </nav>
     ...
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"
+        integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs"
+        crossorigin="anonymous"></script>
     {block script}{/block}
     {include '../vendor/seablast/i18n/views/uls.js.latte'}
 </body>
 </html>
 ```
 
-Note: The `I18n:SHOW_LANGUAGE_SELECTOR` flag controls whether the contents of all `uls.*.latte` templates are rendered. As a result, you do not need to wrap `uls.*.latte` includes in custom Latte conditions; include them, and the application decides whether they take effect.
+All three templates gate their contents on `I18n:SHOW_LANGUAGE_SELECTOR`; no outer
+condition is needed. Supply `API_BASE`, `csrfToken` (possibly null), and `flags`, and
+load jQuery before the selector. Adapt include paths to the application template.
 
 Instead of using the language selector, you can switch the language programmatically by calling:
 
 ```javascript
-window.languageSelector(string language); // language is one of the configured language codes, for example: en, cs
+window.languageSelector('en'); // language is one of the configured language codes, for example: en, cs
 ```
 
-With Seablast's conditional session support (0.2.20+), the language lookup route
-uses `session => auto`. The selector accepts a null initial `csrfToken`: it calls
-`getCsrfToken(API_BASE, csrfToken)` only when a language is selected, then submits
-the existing CSRF-protected POST. Reading the language does not fetch a token.
-The returned object remains a jQuery Promise with `.done()`, `.fail()`, and `.then()`.
-An existing token is reused, so older Seablast versions retain their current behavior.
-Deploy the updated core helper and selector together and bump the application's asset
-version. Custom selector overrides must adopt the same on-interaction token handling.
-The `sbLanguage` cookie continues to select the language; it is independent of PHP
-session storage. Core may conservatively start a session when that cookie is present.
+`window.languageSelector` returns a jQuery Promise (`.then()`, `.done()`, `.fail()`,
+`.always()`). See the [read/change contract](#language-api) for responses and lazy CSRF.
 
 The caller is responsible for reloading or re-rendering the page so translated strings update:
 
@@ -82,19 +102,14 @@ $("select.language_selector").change(function () {
 });
 ```
 
-The `window.languageSelector` function is declared in `uls.js.latte`.
-That function returns jQuery.Promise (a promise-like object with `.then()`, `.done()`, `.fail()`, `.always()`)
-and in the fulfillment value, there's JSON, e.g. `{message: 'en'}`.
-
-The language switching endpoint exists independently, but the UI selector is gated by `I18n:SHOW_LANGUAGE_SELECTOR` to prevent exposing unfinished or tenant-specific i18n:
+The endpoint exists independently of the UI flag. Expose that flag to the selector
+only when the application's i18n is ready (including tenant-specific availability):
 
 ```js
 const flags = [
   "I18n:SHOW_LANGUAGE_SELECTOR", // turned on by default also in `conf/app.conf.php`
 ];
 ```
-
-Note: only languages from the configuration (e.g. `->setArrayString(I18nConstant::LANGUAGE_LIST, ['en', 'cs'])`) are accepted. The first configured language is the default.
 
 ### Database structure
 
@@ -110,26 +125,22 @@ To create the expected database table structure (for dictionary and localised it
     ],
 ```
 
+| Table | Required data after follow-up migrations |
+| --- | --- |
+| `translations` | Non-NULL language, key, value; unique `(language, translation_key)` |
+| `localised_item_types` | Non-NULL name and timestamps |
+| `localised_items` | Non-NULL item ID, language, title, type, active flag, timestamps; only `parent_id`, `content`, `friendly_url` nullable |
+
+Empty strings remain permitted. Items are unique by `(item_id, language, item_type_id)`;
+the same ID/language may occur in different types.
+
+Before migration, back up and pause writes. Required NULLs are reported before any DDL;
+repair them manually and retry (no data is inferred). Other MySQL DDL failures can
+leave partial changes. Nullability rollback is unsupported because historical Phinx
+defaults varied. Index rollback rejects duplicate `(item_id, language)` pairs across
+types before removing the new index. See [migration validation](AGENTS.md#validation).
+
 ### Dictionary table: `translations`
-
-The follow-up migrations explicitly require non-NULL dictionary languages, keys and values;
-localised item IDs, languages, titles, types and active flags; and timestamps in both localised tables.
-Empty strings remain permitted. Only localised item `parent_id`, `content` and `friendly_url` remain nullable.
-Localised items are unique by `(item_id, language, item_type_id)`, allowing the same item ID and language in different types.
-
-Before deploying, back up the database and pause application writes while running migrations.
-If required columns contain NULL, the nullability migration reports the affected columns and stops before any schema change.
-Correct these values manually and retry; no language or other missing data is inferred.
-Other DDL failures can leave partial schema changes because MySQL DDL is not transactional.
-Nullability rollback is deliberately unsupported because the old defaults depended on the Phinx version.
-The index migration can be rolled back only when `(item_id, language)` has no duplicates across types;
-otherwise rollback stops before removing the new index.
-
-To run the MySQL migration regression test on Windows, use
-`$env:I18N_MIGRATION_TESTS = '1'; php vendor/bin/phpunit --do-not-cache-result`.
-It uses the `testing` connection credentials from `conf/phinx.local.php` (or `conf/phinx.dist.php`),
-creates a randomly named isolated database, and drops it afterwards. The database user needs
-CREATE/DROP DATABASE privileges. The test is skipped unless explicitly enabled.
 
 | Column              | Type        | Attributes                               | Description                                                            |
 | ------------------- | ----------- | ---------------------------------------- | ---------------------------------------------------------------------- |
@@ -140,27 +151,47 @@ CREATE/DROP DATABASE privileges. The test is skipped unless explicitly enabled.
 
 ## Integration
 
-- Seablast/Seablast::v0.2.11 contains `APP_DIR . '/vendor/seablast/i18n/conf/app.conf.php', // Seablast/i18n extension configuration` so use at least this Seablast version.
-- `"seablast/seablast": "^0.2.7"` is in the `require-dev` section of `composer.json` because the app that uses Seablast I18n may use whatever dev version of Seablast.
+Use the [installation steps](#installation) for configuration/version requirements.
+Host applications own directory-listing protection and web access to private/vendor files.
 
 ### Language API
 
-- API `'/api/language'` using `'model' => '\Seablast\I18n\Models\ApiLanguageModel'` returns the selected language or accepts a language to store in the cookie 'sbLanguage'.
-- The cookie 'sbLanguage' is created after a successful language-selection request.
-- The `sbLanguage` cookie is always `HttpOnly` with `SameSite=Lax`; it is `Secure` according to Seablast's existing production/development detection.
-- An empty `SB_SESSION_SET_COOKIE_PARAMS_PATH` uses `/`. A non-empty cookie path must begin with `/` and must not contain control or whitespace characters, commas, or semicolons.
+`/api/language` maps to [ApiLanguageModel](src/Models/ApiLanguageModel.php):
+
+| Selector call | Request | Successful JSON response |
+| --- | --- | --- |
+| `window.languageSelector()` | GET; no token bootstrap | `{"message":"en"}` (selected/default code) |
+| `window.languageSelector('en')` | JSON POST with `language` and `csrfToken` | `{"message":"Language set."}`; sets `sbLanguage` cookie |
+
+The model falls back to a language read for absent/invalid JSON; do not treat it as a
+strict method dispatcher. Valid JSON goes through the core parser/CSRF checks;
+unsupported language values return 400, cookie-write failure returns 500.
+
+Seablast 0.2.20+ honors `session => auto` for this route; older cores ignore it.
+Reads never request a token. Changes reuse a nonempty token or call
+`getCsrfToken(API_BASE, csrfToken)` on interaction. If both helper and token are missing,
+the change fails. Deploy core/selector together, update custom overrides, and bump the app's asset version.
+The cookie is independent of PHP session storage, though core may start a session when it is present.
+
+`sbLanguage` lasts 30 days, is HttpOnly/SameSite=Lax, and sets Secure according to
+Tracy production/development detection (not directly from the HTTPS scheme).
+Empty `SB_SESSION_SET_COOKIE_PARAMS_PATH` means `/`; otherwise require a leading `/`
+and reject controls, whitespace, commas, and semicolons.
 
 ### Language selector
 
-- Because typically `.htaccess` uses `RedirectMatch 404 vendor\/(?!seablast\/)` to make vendor folder off limits for web access except the seablast library, the jquery.uls is in [Seablast for PHP](https://github.com/WorkOfStan/seablast) since v0.2.11 and not in this module.
-- However, it's useful to know that to make the SVG icon in `.uls-trigger` adopt the `font-color` of the surrounding element, the following style was added into `uls/images/language.svg`: `fill="currentColor"`. Also `uls/css/jquery.uls.css` was changed (changed: `.uls-trigger`, added: `.uls-trigger icon` and `.uls-trigger .icon svg`).
-- The selector uses `I18nConstant::LANGUAGE_LIST` as both the allowed ULS language set and its `quickList`; language labels come from ULS data instead of hardcoded labels in this library.
-- Language is lazy-initialised in SeablastView: `$translator = new $translatorClass($this->model->getConfiguration());` instantiates SeablastTranslate, which calls `$lang = new ApiLanguageModel($this->configuration, new \Seablast\Seablast\Superglobals());`. There `$this->configuration->setString('SB:LANGUAGE', $result);` is set.
-- `'/api/language'` using `'model' => '\Seablast\I18n\Models\ApiLanguageModel'` is called from window.languageSelector when uls.onSelect with parameter.
+ULS uses `LANGUAGE_LIST` for both allowed languages and `quickList`, with labels from
+ULS data. Its `onSelect` calls the helper above and reloads after success.
+The library dispatches `sbI18nLanguageSelectorReady` after helper/ULS initialization.
+
+jQuery ULS assets live in core Seablast (since 0.2.11), matching deployments using
+`RedirectMatch 404 vendor\/(?!seablast\/)`. Preserve core's icon adaptation:
+`uls/images/language.svg` uses `fill="currentColor"`, with CSS for `.uls-trigger`,
+`.uls-trigger .icon`, and `.uls-trigger .icon svg` in `uls/css/jquery.uls.css`.
 
 ### Localised data access
 
-Extend the class FetchLocalisedItemsModel with preset of these three properties
+Extend `FetchLocalisedItemsModel` with these properties to read active items by type:
 
 ```php
     /** @var int itemTypeId set in the child class */
@@ -171,9 +202,12 @@ Extend the class FetchLocalisedItemsModel with preset of these three properties
     protected $titleSuffix = "";
 ```
 
-in order to access the localised items filtered by their type.
-
-The full class looks like this:
+GET without `id` lists items newest first; a canonical positive decimal `id` from
+1 through 2147483647 selects one item. The base model rejects invalid IDs with 400
+before its language/DB access; no matching items return 404. Other HTTP methods throw.
+The example below calls `$configuration->mysqli()` before the base constructor to
+initialize MySQLi and its table prefix. Consequently, this example can open a database
+connection even for an invalid ID:
 
 ```php
 <?php
@@ -213,8 +247,7 @@ TODO: Find a way to initialise mysqli() automatically, so that it is not depende
 
 (See [Seablast\Dist BlogModel.php](https://github.com/WorkOfStan/seablast-dist/blob/main/src/Models/BlogModel.php).)
 
-This MODEL yields items one by one from the database in a lazy, memory efficient, way.
-The VIEW can display it as follows:
+The model yields rows through a generator. Render list/detail states with:
 
 ```latte
 {layout 'BlueprintWeb.latte'}
