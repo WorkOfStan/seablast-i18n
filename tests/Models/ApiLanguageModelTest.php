@@ -159,6 +159,19 @@ final class ApiLanguageModelTest extends TestCase
         self::assertSame('cs', $configuration->getString(I18nConstant::LANGUAGE));
     }
 
+    public function testLanguageApiRetainsDeprecatedAlias(): void
+    {
+        $configuration = new SeablastConfiguration();
+        $configure = require __DIR__ . '/../../conf/app.conf.php';
+        self::assertIsCallable($configure);
+        $configure($configuration);
+        $routes = $configuration->getArrayArrayString(SeablastConstant::APP_MAPPING);
+
+        self::assertSame('\\' . ApiLanguageModel::class, $routes['/api/sb/language']['model']);
+        self::assertSame('auto', $routes['/api/sb/language']['session']);
+        self::assertSame($routes['/api/sb/language'], $routes['/api/language']);
+    }
+
     public function testLanguageCookieFallbackAllowsInsecureDevelopmentIp(): void
     {
         $model = new ApiLanguageModel($this->configuration(), new Superglobals([], [], ['REMOTE_ADDR' => '127.0.0.1']));
