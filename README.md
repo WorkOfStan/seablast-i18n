@@ -80,7 +80,7 @@ load jQuery before the selector. Adapt include paths to the application template
 Instead of using the language selector, you can switch the language programmatically by calling:
 
 ```javascript
-window.languageSelector('en'); // language is one of the configured language codes, for example: en, cs
+window.languageSelector("en"); // language is one of the configured language codes, for example: en, cs
 ```
 
 `window.languageSelector` returns a jQuery Promise (`.then()`, `.done()`, `.fail()`,
@@ -125,11 +125,11 @@ To create the expected database table structure (for dictionary and localised it
     ],
 ```
 
-| Table | Required data after follow-up migrations |
-| --- | --- |
-| `translations` | Non-NULL language, key, value; unique `(language, translation_key)` |
-| `localised_item_types` | Non-NULL name and timestamps |
-| `localised_items` | Non-NULL item ID, language, title, type, active flag, timestamps; only `parent_id`, `content`, `friendly_url` nullable |
+| Table                  | Required data after follow-up migrations                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `translations`         | Non-NULL language, key, value; unique `(language, translation_key)`                                                    |
+| `localised_item_types` | Non-NULL name and timestamps                                                                                           |
+| `localised_items`      | Non-NULL item ID, language, title, type, active flag, timestamps; only `parent_id`, `content`, `friendly_url` nullable |
 
 Empty strings remain permitted. Items are unique by `(item_id, language, item_type_id)`;
 the same ID/language may occur in different types.
@@ -158,9 +158,9 @@ Host applications own directory-listing protection and web access to private/ven
 
 `/api/language` maps to [ApiLanguageModel](src/Models/ApiLanguageModel.php):
 
-| Selector call | Request | Successful JSON response |
-| --- | --- | --- |
-| `window.languageSelector()` | GET; no token bootstrap | `{"message":"en"}` (selected/default code) |
+| Selector call                   | Request                                   | Successful JSON response                                |
+| ------------------------------- | ----------------------------------------- | ------------------------------------------------------- |
+| `window.languageSelector()`     | GET; no token bootstrap                   | `{"message":"en"}` (selected/default code)              |
 | `window.languageSelector('en')` | JSON POST with `language` and `csrfToken` | `{"message":"Language set."}`; sets `sbLanguage` cookie |
 
 The model falls back to a language read for absent/invalid JSON; do not treat it as a

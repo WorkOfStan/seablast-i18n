@@ -8,11 +8,11 @@ maintenance constraints and validation. Read the relevant contract before editin
 
 ## Useful Files
 
-| Class (linked to source) | Responsibility |
-| --- | --- |
-| [Seablast\I18n\Models\ApiLanguageModel](src/Models/ApiLanguageModel.php) | Language read/change and preference cookie |
-| [Seablast\I18n\Models\FetchLocalisedItemsModel](src/Models/FetchLocalisedItemsModel.php) | GET-only active localised content by type |
-| [Seablast\I18n\SeablastTranslate](src/SeablastTranslate.php) | Lazy language and dictionary loading; Latte translation filter |
+| Class (linked to source)                                                                 | Responsibility                                                 |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Seablast\I18n\Models\ApiLanguageModel](src/Models/ApiLanguageModel.php)                 | Language read/change and preference cookie                     |
+| [Seablast\I18n\Models\FetchLocalisedItemsModel](src/Models/FetchLocalisedItemsModel.php) | GET-only active localised content by type                      |
+| [Seablast\I18n\SeablastTranslate](src/SeablastTranslate.php)                             | Lazy language and dictionary loading; Latte translation filter |
 
 Supporting files: [composer.json](composer.json) defines PHP compatibility and PSR-4;
 [conf/app.conf.php](conf/app.conf.php) registers routes, translator, languages, UI flag,
@@ -74,12 +74,12 @@ php blast.php phpstan
 
 Run `php blast.php phpstan-remove` only when you need to remove temporary PHPStan dependencies.
 
-| Change | Regression entry points under `tests/` |
-| --- | --- |
-| Language/cookie validation | `Models/ApiLanguageModelTest.php` |
-| Translation and item IDs | `SeablastTranslateTest.php`, `Models/FetchLocalisedItemsModelTest.php` |
+| Change                            | Regression entry points under `tests/`                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Language/cookie validation        | `Models/ApiLanguageModelTest.php`                                                                                       |
+| Translation and item IDs          | `SeablastTranslateTest.php`, `Models/FetchLocalisedItemsModelTest.php`                                                  |
 | Escaping and selector integration | `Views/UlsJsTemplateTest.php`, `language-selector.test.cjs` (reads, lazy setup, existing tokens, disabled UI, failures) |
-| Schema/rollback | `Migrations/I18nMigrationsTest.php` |
+| Schema/rollback                   | `Migrations/I18nMigrationsTest.php`                                                                                     |
 
 Migration regression is opt-in: `$env:I18N_MIGRATION_TESTS = '1'` before PHPUnit.
 It uses `testing` credentials from `conf/phinx.local.php` (fallback `conf/phinx.dist.php`),
